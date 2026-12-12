@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pl"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Stacja pogodowa</title>
+<style>
+  /* Wszystkie rozmiary są w rem. JavaScript dobiera rozmiar rem do ekranu
+     (i orientacji), więc cały układ skaluje się proporcjonalnie. */
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000; color: #fff;
+    font-family: Arial, Helvetica, sans-serif; font-weight: bold;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .fx   { display: -webkit-flex; display: flex; }
+  .fcol { -webkit-flex-direction: column; flex-direction: column; }
+  .frow { -webkit-flex-direction: row; flex-direction: row; }
+  .sb   { -webkit-justify-content: space-between; justify-content: space-between; }
+  .jc   { -webkit-justify-content: center; justify-content: center; }
+  .ac   { -webkit-align-items: center; align-items: center; }
+  .nf   { -webkit-flex: none; flex: none; }
+  .f1   { -webkit-flex: 1 1 0px; flex: 1 1 0px; min-width: 0; min-height: 0; }
+  .w54  { -webkit-flex: 5.4 1 0px; flex: 5.4 1 0px; }
+  .w61  { -webkit-flex: 6.1 1 0px; flex: 6.1 1 0px; }
+  .w50  { -webkit-flex: 5.0 1 0px; flex: 5.0 1 0px; }
+  .w48  { -webkit-flex: 4.8 1 0px; flex: 4.8 1 0px; }
+  .w70  { -webkit-flex: 7.0 1 0px; flex: 7.0 1 0px; }
+
+  .page {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    padding: .25rem; background: #070a0f; overflow: hidden;
+  }
+
+  .main { min-width: 0; min-height: 0; }
+  .port .main { -webkit-flex-direction: column; flex-direction: column; }
+  .land .main { -webkit-flex-direction: row; flex-direction: row; }
+  .col { min-width: 0; min-height: 0; }
+  .port .col + .col { margin-top: .25rem; }
+  .land .col + .col { margin-left: .25rem; }
+  .col > .card + .card { margin-top: .25rem; }
+
+  .topbar {
+    background: #141c29; border: 2px solid #64748b;
+    padding: .2rem .5rem; margin-bottom: .25rem; white-space: nowrap;
+  }
+  .brand { font-size: 1rem; color: #fff; }
+  .brand-loc { font-size: .7rem; color: #93c5fd; margin-left: .4rem; }
+  .upd { font-size: .75rem; color: #fde047; margin-right: .4rem; }
+  .btn {
+    background: #1d4ed8; color: #fff; border: 2px solid #bfdbfe;
+    padding: .05rem .6rem; font-size: .95rem; line-height: 1.2;
+    font-weight: bold; cursor: pointer;
+  }
+
+  .card {
+    background: #101622; border: 2px solid #475569;
+    padding: .3rem .45rem; min-width: 0; min-height: 0; overflow: hidden;
+  }
+  .card-hdr {
+    border-bottom: 2px solid #334155; padding-bottom: .15rem; margin-bottom: .25rem;
+    font-size: .8rem; white-space: nowrap;
+  }
+  .card-body { min-width: 0; min-height: 0; }
+  .ico { width: .8rem; height: .8rem; vertical-align: -.1rem; margin-right: .2rem; }
+
+  .b-ok, .b-err, .b-tag {
+    font-size: .6rem; padding: .02rem .3rem; border: 1px solid; white-space: nowrap;
+  }
+  .b-ok  { background: #064e3b; color: #6ee7b7; border-color: #34d399; }
+  .b-err { background: #7c2d12; color: #fdba74; border-color: #fb923c; }
+  .b-tag { background: #1e293b; color: #f8fafc; border-color: #64748b; }
+
+  .temp-hero { -webkit-flex: 1.15 1 0px; flex: 1.15 1 0px; min-width: 0; text-align: center; white-space: nowrap; line-height: 1; }
+  .t-big { font-size: 2.2rem; color: #fff; }
+  .t-big.gold { color: #facc15; }
+  .t-unit { font-size: 1rem; color: #e2e8f0; margin-left: .1rem; }
+  .two-sub { -webkit-flex: 1.6 1 0px; flex: 1.6 1 0px; min-width: 0; margin-left: .3rem; }
+  .sub-box {
+    -webkit-flex: 1 1 0px; flex: 1 1 0px; min-width: 0;
+    background: #05070c; border: 2px solid #334155;
+    padding: .2rem .1rem; text-align: center; white-space: nowrap;
+  }
+  .sub-box + .sub-box { margin-left: .25rem; }
+  .sub-k { font-size: .68rem; color: #cbd5e1; }
+  .sub-v { font-size: 1.15rem; line-height: 1.1; margin-top: .1rem; }
+  .sub-u { font-size: .65rem; color: #e2e8f0; margin-left: .1rem; }
+  .c-cyan { color: #38bdf8; }
+  .c-gold { color: #facc15; }
+
+  .wx-left { min-width: 0; }
+  .wx-left svg { width: 2.6rem; height: 2.6rem; -webkit-flex: none; flex: none; margin-right: .5rem; }
+  .wx-desc { font-size: 1.05rem; color: #facc15; white-space: nowrap; }
+  .wx-3 {
+    margin-top: .25rem; padding: .15rem .2rem;
+    background: #05070c; border: 2px solid #334155; text-align: center;
+  }
+  .wx-c { -webkit-flex: 1 1 0px; flex: 1 1 0px; min-width: 0; white-space: nowrap; }
+  .wx-mk { display: block; font-size: .62rem; color: #94a3b8; }
+  .wx-mv { display: block; font-size: .95rem; color: #fff; margin-top: .05rem; }
+
+  .clk-hm { font-size: 2.3rem; line-height: 1; color: #fff; white-space: nowrap; }
+  .clk-s { font-size: 1.1rem; color: #4ade80; margin-left: .2rem; }
+  .clk-dt {
+    -webkit-flex: 1 1 0px; flex: 1 1 0px; min-width: 0; margin-left: .4rem;
+    background: #05070c; border: 2px solid #eab308;
+    padding: .2rem .2rem; text-align: center; white-space: nowrap;
+  }
+  .clk-day { font-size: .8rem; color: #facc15; }
+  .clk-num { font-size: .9rem; color: #fff; margin-top: .1rem; }
+
+  .sun-box {
+    background: #05070c; border: 2px solid #334155;
+    padding: .2rem .2rem; text-align: center; white-space: nowrap;
+  }
+  .sun-box + .sun-box { margin-left: .25rem; }
+  .sun-k { font-size: .75rem; }
+  .sun-t { font-size: 1.3rem; color: #facc15; line-height: 1.2; }
+
+  .chart-wrap { position: relative; background: #05070c; border: 2px solid #334155; overflow: hidden; }
+  .chart-wrap canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head><body>
+<div id="page" class="page port fx fcol">
+
+  <div class="topbar fx sb ac nf">
+    <div><span class="brand" id="place">STACJA</span><span class="brand-loc" id="place2"></span></div>
+    <div class="fx ac">
+      <span class="upd" id="upd">UPD: --</span>
+      <button type="button" class="btn" title="Odśwież dane" onclick="loadData()">&#8635;</button>
+    </div>
+  </div>
+
+  <div id="main" class="main f1 fx fcol">
+
+   <div class="col f1 fx fcol">
+
+    <!-- DOM -->
+    <div class="card w54 fx fcol">
+      <div class="card-hdr fx sb ac nf">
+        <span><svg class="ico" viewBox="0 0 24 24"><path d="M3 12l9-8 9 8v9H3z" fill="none" stroke="#ffffff" stroke-width="2.5"/></svg>DOM</span>
+        <span class="b-err" id="inBadge">BRAK</span>
+      </div>
+      <div class="card-body f1 fx ac">
+        <div class="temp-hero"><span class="t-big" id="inT">--.-</span><span class="t-unit">°C</span></div>
+        <div class="two-sub fx">
+          <div class="sub-box"><div class="sub-k">WILG.</div><div class="sub-v c-cyan"><span id="inH">--</span><span class="sub-u">%</span></div></div>
+          <div class="sub-box"><div class="sub-k">CIŚN.</div><div class="sub-v c-gold"><span id="inP">---</span><span class="sub-u">hPa</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZEWNĄTRZ -->
+    <div class="card w54 fx fcol">
+      <div class="card-hdr fx sb ac nf">
+        <span><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#facc15"/></svg>ZEWNĄTRZ</span>
+        <span class="b-tag">OPEN-METEO</span>
+      </div>
+      <div class="card-body f1 fx ac">
+        <div class="temp-hero"><span class="t-big gold" id="outT">--.-</span><span class="t-unit">°C</span></div>
+        <div class="two-sub fx">
+          <div class="sub-box"><div class="sub-k">WILG.</div><div class="sub-v c-cyan"><span id="outH">--</span><span class="sub-u">%</span></div></div>
+          <div class="sub-box"><div class="sub-k">CIŚN.</div><div class="sub-v c-gold"><span id="outP">----</span><span class="sub-u">hPa</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POGODA TERAZ -->
+    <div class="card w61 fx fcol">
+      <div class="fx sb ac nf">
+        <div class="wx-left fx ac"><span id="wxIcon" class="fx nf"></span><div class="wx-desc" id="wxDesc">BRAK DANYCH</div></div>
+        <span class="b-tag">TERAZ</span>
+      </div>
+      <div class="wx-3 f1 fx ac">
+        <div class="wx-c"><span class="wx-mk">ODCZUWALNA</span><span class="wx-mv" id="feels">--.- °C</span></div>
+        <div class="wx-c"><span class="wx-mk">WIATR</span><span class="wx-mv" id="wind">--.- km/h</span></div>
+        <div class="wx-c"><span class="wx-mk">OPAD</span><span class="wx-mv" id="rain">--.- mm</span></div>
+      </div>
+    </div>
+
+   </div>
+
+   <div class="col f1 fx fcol">
+
+    <!-- ZEGAR -->
+    <div class="card w50 fx fcol">
+      <div class="card-hdr fx sb ac nf"><span>ZEGAR</span><span class="b-tag">PL</span></div>
+      <div class="card-body f1 fx ac sb">
+        <div class="clk-hm nf"><span id="clkHM">--:--</span><span class="clk-s" id="clkSec">--</span></div>
+        <div class="clk-dt">
+          <div class="clk-day" id="day"></div>
+          <div class="clk-num" id="date">--.--.----</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SŁOŃCE -->
+    <div class="card w48 fx fcol">
+      <div class="card-hdr fx sb ac nf"><span>SŁOŃCE</span><span class="b-tag">DZIŚ</span></div>
+      <div class="card-body f1 fx ac">
+        <div class="sun-box f1">
+          <div class="sun-k"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="14" r="5" fill="#facc15"/><line x1="3" y1="19" x2="21" y2="19" stroke="#facc15" stroke-width="2.5"/></svg>WSCHÓD</div>
+          <div class="sun-t" id="sunrise">--:--</div>
+        </div>
+        <div class="sun-box f1">
+          <div class="sun-k"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="11" r="5" fill="#fb923c"/><line x1="3" y1="19" x2="21" y2="19" stroke="#fb923c" stroke-width="2.5"/></svg>ZACHÓD</div>
+          <div class="sun-t" id="sunset">--:--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGNOZA -->
+    <div class="card w70 fx fcol">
+      <div class="card-hdr fx sb ac nf">
+        <span>PROGNOZA 6 GODZ.</span>
+        <span class="b-tag"><span class="c-gold">TEMP.</span> / <span class="c-cyan">OPAD %</span></span>
+      </div>
+      <div class="chart-wrap f1" id="cw"><canvas id="fc"></canvas></div>
+    </div>
+
+   </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* ================== USTAWIENIA – dostosuj do siebie ================== */
+  var GH_OWNER  = "HubertMoranda";   // login na GitHubie
+  var GH_REPO   = "stacja-pogodowa";     // nazwa repozytorium
+  var GH_BRANCH = "data";                // gałąź, na którą ESP32 wysyła data.json
+  var PLACE  = "SZCZYTNIKI";             // napisy w pasku górnym (możesz zmienić lub zostawić puste)
+  var PLACE2 = "GM. KÓRNIK";
+  var STALE_AFTER_S = 2400;              // po tylu sekundach bez nowych danych "UPD" robi się czerwone
+  /* ===================================================================== */
+
+  var DATA_URL = "https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/" + GH_BRANCH + "/data.json";
+  var days = ["NIEDZIELA","PONIEDZIAŁEK","WTOREK","ŚRODA","CZWARTEK","PIĄTEK","SOBOTA"];
+  var forecastData = [];
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function setText(id, v) { var e = $(id); if (e) e.textContent = v; }
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+
+  /* ---------- Opisy i ikony pogody (kody Open-Meteo) ---------- */
+  var WD = {
+    0: "BEZCHMURNIE", 1: "GŁÓWNIE POGODNIE", 2: "CZĘŚCIOWE CHMURY", 3: "POCHMURNO",
+    45: "MGŁA", 48: "MGŁA", 51: "MŻAWKA", 53: "MŻAWKA", 55: "MŻAWKA",
+    61: "DESZCZ", 63: "DESZCZ", 65: "DESZCZ", 66: "MARZNĄCY DESZCZ", 67: "MARZNĄCY DESZCZ",
+    71: "ŚNIEG", 73: "ŚNIEG", 75: "ŚNIEG", 77: "KRUPA ŚNIEŻNA",
+    80: "PRZELOTNY DESZCZ", 81: "PRZELOTNY DESZCZ", 82: "PRZELOTNY DESZCZ",
+    85: "PRZELOTNY ŚNIEG", 86: "PRZELOTNY ŚNIEG",
+    95: "BURZA", 96: "BURZA Z GRADEM", 99: "BURZA Z GRADEM"
+  };
+  function icon(c) {
+    var h = "<svg viewBox='0 0 48 48'>";
+    if (c === 0 || c === 1) {
+      return h + "<circle cx='24' cy='24' r='10' fill='#facc15'/>" +
+        "<g stroke='#facc15' stroke-width='3.2' stroke-linecap='round'>" +
+        "<line x1='24' y1='4' x2='24' y2='10'/><line x1='24' y1='38' x2='24' y2='44'/>" +
+        "<line x1='4' y1='24' x2='10' y2='24'/><line x1='38' y1='24' x2='44' y2='24'/>" +
+        "<line x1='10' y1='10' x2='14' y2='14'/><line x1='34' y1='34' x2='38' y2='38'/>" +
+        "<line x1='38' y1='10' x2='34' y2='14'/><line x1='14' y1='34' x2='10' y2='38'/></g></svg>";
+    }
+    if (c === 2) {
+      return h + "<circle cx='17' cy='18' r='8' fill='#facc15'/>" +
+        "<path d='M16 36h20a7 7 0 0 0 0-14 9 9 0 0 0-17-3A6 6 0 0 0 16 36z' fill='#e2e8f0'/></svg>";
+    }
+    if (c === 3 || c === 45 || c === 48) {
+      return h + "<path d='M13 35h23a8 8 0 0 0 1-16 10 10 0 0 0-19-3A7 7 0 0 0 13 35z' fill='#cbd5e1'/></svg>";
+    }
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) {
+      return h + "<path d='M13 27h23a7 7 0 0 0 0-14 9 9 0 0 0-17-2A6 6 0 0 0 13 27z' fill='#e2e8f0'/>" +
+        "<g fill='#bae6fd'><circle cx='17' cy='35' r='2.6'/><circle cx='25' cy='39' r='2.6'/><circle cx='33' cy='35' r='2.6'/></g></svg>";
+    }
+    if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) {
+      return h + "<path d='M13 27h23a7 7 0 0 0 0-14 9 9 0 0 0-17-2A6 6 0 0 0 13 27z' fill='#cbd5e1'/>" +
+        "<g stroke='#38bdf8' stroke-width='3' stroke-linecap='round'>" +
+        "<line x1='17' y1='32' x2='15' y2='40'/><line x1='25' y1='32' x2='23' y2='40'/><line x1='33' y1='32' x2='31' y2='40'/></g></svg>";
+    }
+    if (c >= 95) {
+      return h + "<path d='M13 25h23a7 7 0 0 0 0-14 9 9 0 0 0-17-2A6 6 0 0 0 13 25z' fill='#94a3b8'/>" +
+        "<polygon points='24,25 19,34 24,34 21,44 30,32 25,32' fill='#facc15'/></svg>";
+    }
+    return h + "<circle cx='24' cy='24' r='11' fill='#facc15'/></svg>";
+  }
+
+  /* ---------- Zegar: czas polski liczony z UTC (czas letni/zimowy) ---------- */
+  function lastSundayUtc(y, m) {              // ostatnia niedziela miesiąca m, godz. 01:00 UTC
+    var d = new Date(Date.UTC(y, m + 1, 0));
+    return Date.UTC(y, m, d.getUTCDate() - d.getUTCDay(), 1, 0, 0);
+  }
+  function plOffsetMs(utcMs) {
+    var y = new Date(utcMs).getUTCFullYear();
+    return (utcMs >= lastSundayUtc(y, 2) && utcMs < lastSundayUtc(y, 9)) ? 7200000 : 3600000;
+  }
+  function tick() {
+    var t = Date.now();
+    var d = new Date(t + plOffsetMs(t));
+    setText("clkHM", pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()));
+    setText("clkSec", pad(d.getUTCSeconds()));
+    setText("date", pad(d.getUTCDate()) + "." + pad(d.getUTCMonth() + 1) + "." + d.getUTCFullYear());
+    setText("day", days[d.getUTCDay()]);
+  }
+
+  /* ---------- Wyświetlanie danych z data.json ---------- */
+  function render(d) {
+    var i = d["in"] || {}, o = d.out || {};
+
+    setText("inT", isNum(i.t) ? i.t.toFixed(1) : "--.-");
+    setText("inH", isNum(i.h) ? i.h : "--");
+    setText("inP", isNum(i.p) ? i.p : "---");
+    var b = $("inBadge");
+    b.className = i.ok ? "b-ok" : "b-err";
+    b.textContent = i.ok ? "OK" : "BRAK";
+
+    var ok = !!o.ok;
+    setText("outT", ok && isNum(o.t) ? o.t.toFixed(1) : "--.-");
+    setText("outH", ok && isNum(o.h) ? o.h : "--");
+    setText("outP", ok && isNum(o.p) ? o.p : "----");
+    var code = ok && isNum(o.code) ? o.code : 0;
+    $("wxIcon").innerHTML = icon(code);
+    setText("wxDesc", ok && WD[o.code] ? WD[o.code] : "BRAK DANYCH");
+    setText("feels", ok && isNum(o.feels) ? o.feels.toFixed(1) + " °C" : "--.- °C");
+    setText("wind", ok && isNum(o.wind) ? o.wind.toFixed(1) + " km/h" : "--.- km/h");
+    setText("rain", ok && isNum(o.rain) ? o.rain.toFixed(1) + " mm" : "--.- mm");
+
+    setText("sunrise", d.sunrise || "--:--");
+    setText("sunset", d.sunset || "--:--");
+    forecastData = d.fc || [];
+
+    var age = d.gen ? (Date.now() / 1000 - d.gen) : 1e9;
+    var u = $("upd");
+    u.textContent = "UPD: " + (d.upd || "brak") + (age > STALE_AFTER_S ? " !" : "");
+    u.style.color = age > STALE_AFTER_S ? "#f87171" : "#fde047";
+
+    fit();
+  }
+
+  function loadData() {
+    var x = new XMLHttpRequest();
+    x.open("GET", DATA_URL + "?t=" + Math.floor(Date.now() / 60000), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status === 200) {
+        try { render(JSON.parse(x.responseText)); } catch (e) {}
+      }
+    };
+    x.send();
+  }
+  window.loadData = loadData;
+
+  /* ---------- Wykres prognozy (rozmiary proporcjonalne do u = px na 1 rem) ---------- */
+  function drawChart(u) {
+    var cv = $("fc"), wr = $("cw");
+    if (!cv || !wr) return;
+    var w = wr.clientWidth, h = wr.clientHeight;
+    if (w < 20 || h < 20) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.width = w + "px";
+    cv.style.height = h + "px";
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var c = cv.getContext("2d");
+    if (!c) return;
+    c.scale(dpr, dpr);
+
+    var n = forecastData.length;
+    var fpx = Math.max(9, Math.round(u * 0.68));
+    c.font = "bold " + fpx + "px Arial, sans-serif";
+
+    if (!n) {
+      c.fillStyle = "#94a3b8";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("BRAK DANYCH", w / 2, h / 2);
+      return;
+    }
+
+    var padL = u * 2.0, padR = u * 2.4, padT = u * 0.5, padB = fpx + u * 0.5;
+    var pw = w - padL - padR, ph = h - padT - padB;
+    if (pw < 20 || ph < 10) return;
+
+    var minT = forecastData[0].temp, maxT = forecastData[0].temp, i;
+    for (i = 1; i < n; i++) {
+      if (forecastData[i].temp < minT) minT = forecastData[i].temp;
+      if (forecastData[i].temp > maxT) maxT = forecastData[i].temp;
+    }
+    minT = Math.floor(minT - 1);
+    maxT = Math.ceil(maxT + 1);
+    if (maxT <= minT) maxT = minT + 2;
+
+    c.textBaseline = "middle";
+    for (var s = 0; s <= 2; s++) {
+      var frac = s / 2;
+      var y = Math.round(padT + ph - frac * ph);
+      c.strokeStyle = "#263244";
+      c.lineWidth = 1;
+      c.beginPath(); c.moveTo(padL, y); c.lineTo(padL + pw, y); c.stroke();
+      c.fillStyle = "#facc15"; c.textAlign = "right";
+      c.fillText((minT + frac * (maxT - minT)).toFixed(0) + "°", padL - u * 0.25, y);
+      c.fillStyle = "#38bdf8"; c.textAlign = "left";
+      c.fillText(Math.round(frac * 100) + "%", padL + pw + u * 0.25, y);
+    }
+
+    var slotW = pw / n;
+    var barW = Math.min(u * 1.8, slotW * 0.5);
+    for (i = 0; i < n; i++) {
+      var cx = padL + (i + 0.5) * slotW;
+      var prob = Math.max(0, Math.min(100, forecastData[i].prob));
+      var barH = (prob / 100) * ph;
+      c.fillStyle = "#0284c7";
+      c.fillRect(cx - barW / 2, padT + ph - barH, barW, barH);
+      if (barH > 1) {
+        c.strokeStyle = "#7dd3fc"; c.lineWidth = 1;
+        c.strokeRect(cx - barW / 2, padT + ph - barH, barW, barH);
+      }
+      c.fillStyle = "#f1f5f9"; c.textAlign = "center"; c.textBaseline = "top";
+      c.fillText(forecastData[i].t.slice(0, 2) + "h", cx, padT + ph + u * 0.2);
+    }
+
+    function py(t) { return padT + ph - ((t - minT) / (maxT - minT)) * ph; }
+    c.strokeStyle = "#facc15";
+    c.lineWidth = Math.max(2, u * 0.2);
+    c.beginPath();
+    for (i = 0; i < n; i++) {
+      var x = padL + (i + 0.5) * slotW, yy = py(forecastData[i].temp);
+      if (i === 0) c.moveTo(x, yy); else c.lineTo(x, yy);
+    }
+    c.stroke();
+    c.fillStyle = "#facc15";
+    for (i = 0; i < n; i++) {
+      c.beginPath();
+      c.arc(padL + (i + 0.5) * slotW, py(forecastData[i].temp), Math.max(3, u * 0.28), 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  /* ---------- Dopasowanie do ekranu ---------- */
+  function overflowing() {
+    var els = document.querySelectorAll(".topbar,.card,.sub-box,.sun-box,.wx-3,.clk-dt");
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2) return true;
+    }
+    return false;
+  }
+
+  var lastFs = 16;
+  function fit() {
+    var W = window.innerWidth || document.documentElement.clientWidth;
+    var H = window.innerHeight || document.documentElement.clientHeight;
+    var page = $("page");
+    page.style.width = W + "px";
+    page.style.height = H + "px";
+
+    // Nominalny rozmiar układu: pion ~20 x 38 rem, poziom ~41 x 20.5 rem.
+    // Wybieramy ten układ, który daje większą czcionkę (czyli lepiej wypełnia ekran).
+    var fP = Math.min(W / 20, H / 38);
+    var fL = Math.min(W / 41, H / 20.5);
+    var land = fL > fP;
+    page.className = "page fx fcol " + (land ? "land" : "port");
+    var fs = land ? fL : fP;
+    var fs0 = fs;
+
+    for (var k = 0; k < 20; k++) {
+      document.documentElement.style.fontSize = fs + "px";
+      if (!overflowing() || fs < fs0 * 0.5) break;
+      fs *= 0.96;
+    }
+    lastFs = fs;
+    drawChart(fs);
+  }
+
+  setText("place", PLACE);
+  setText("place2", PLACE2);
+  $("wxIcon").innerHTML = icon(0);
+
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", function () { setTimeout(fit, 300); });
+  window.addEventListener("load", fit);
+
+  fit();
+  tick();
+  setInterval(tick, 500);
+  loadData();
+  setInterval(loadData, 5 * 60 * 1000);
+})();
+</script>
+</body></html>
